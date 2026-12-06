@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Trade - AVL Exchange</title>
 <style>
-  :root { --bg:#0a0f1c; --panel:#101828; --line:#1e293b; --text:#e2e8f0; --muted:#64748b; --green:#22c55e; --red:#ef4444; --accent:#38bdf8; }
+  :root { --bg:#f5efe0; --panel:#fffdf6; --line:#d9d0b8; --text:#111111; --muted:#6b6558; --green:#111111; --red:#8a8a8a; --accent:#111111; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", Arial, sans-serif; padding: 12px; max-width: 480px; margin: 0 auto; }
   h1 { font-size: 18px; margin: 4px 0 10px; display: flex; justify-content: space-between; align-items: center; }
@@ -17,28 +17,28 @@
   .quote span { font-size: 11px; color: var(--muted); text-transform: uppercase; }
   .toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
   .toggle button { height: 64px; font-size: 22px; font-weight: 800; border: 3px solid transparent; border-radius: 12px; color: #fff; opacity: .45; }
-  #tBuy { background: var(--green); color: #052e16; } #tSell { background: var(--red); }
+  #tBuy { background: #111; color: #fff; } #tSell { background: var(--red); }
   .toggle button.active { opacity: 1; border-color: #fff; }
   .field { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
   .field label { width: 52px; color: var(--muted); font-size: 14px; }
-  .field button { width: 56px; height: 56px; font-size: 28px; border: 0; border-radius: 10px; background: #1e293b; color: var(--text); }
+  .field button { width: 56px; height: 56px; font-size: 28px; border: 0; border-radius: 10px; background: #e6dec6; color: var(--text); }
   .field input { flex: 1; min-width: 0; height: 56px; font-size: 24px; text-align: center; background: var(--panel); color: var(--text);
     border: 1px solid var(--line); border-radius: 10px; font-family: Consolas, monospace; }
-  #place { width: 100%; height: 66px; font-size: 22px; font-weight: 800; border: 0; border-radius: 12px; color: #052e16; background: var(--green); margin: 4px 0 14px; }
+  #place { width: 100%; height: 66px; font-size: 22px; font-weight: 800; border: 0; border-radius: 12px; color: #fff; background: #111; margin: 4px 0 14px; }
   #place.sell { background: var(--red); color: #fff; }
   h2 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 6px; }
   .item { display: flex; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line);
     border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; font-size: 15px; }
   .item.filled { opacity: .55; }
-  .item .cancel { background: #334155; color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 700; }
+  .item .cancel { background: #111; color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 700; }
   .B { color: var(--green); } .S { color: var(--red); }
   .none { color: var(--muted); font-size: 13px; padding: 4px; }
-  #toast { position: fixed; left: 12px; right: 12px; top: 12px; max-width: 456px; margin: 0 auto; background: #1e293b; border: 1px solid var(--accent);
+  #toast { position: fixed; left: 12px; right: 12px; top: 12px; max-width: 456px; margin: 0 auto; background: #fffdf6; border: 2px solid #111;
     border-radius: 12px; padding: 14px; font-size: 16px; text-align: center; opacity: 0; transform: translateY(-20px); transition: .25s; pointer-events: none; z-index: 5; }
   #toast.show { opacity: 1; transform: none; }
   #nameBox { position: fixed; inset: 0; background: var(--bg); z-index: 10; display: flex; flex-direction: column; justify-content: center; padding: 24px; gap: 14px; }
   #nameBox input { height: 60px; font-size: 24px; text-align: center; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; }
-  #nameBox button { height: 60px; font-size: 20px; font-weight: 800; border: 0; border-radius: 12px; background: var(--accent); color: #082f49; }
+  #nameBox button { height: 60px; font-size: 20px; font-weight: 800; border: 0; border-radius: 12px; background: #111; color: #fff; }
 </style>
 </head>
 <body>

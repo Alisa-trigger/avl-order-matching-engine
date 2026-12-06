@@ -6,8 +6,8 @@
 <title>AVL Order Matching Engine</title>
 <style>
   :root {
-    --bg: #0a0f1c; --panel: #101828; --line: #1e293b; --text: #e2e8f0; --muted: #64748b;
-    --green: #22c55e; --red: #ef4444; --accent: #38bdf8;
+    --bg: #f5efe0; --panel: #fffdf6; --line: #d9d0b8; --text: #111111; --muted: #6b6558;
+    --green: #111111; --red: #8a8a8a; --accent: #111111;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
@@ -16,7 +16,7 @@
   body { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
 
   /* ---------- header ---------- */
-  header { display: flex; align-items: center; gap: 18px; padding: 8px 16px; background: #0d1424;
+  header { display: flex; align-items: center; gap: 18px; padding: 8px 16px; background: #ece3cb;
     border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .title h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
   .title small { color: var(--muted); font-size: 12px; }
@@ -29,11 +29,11 @@
   form#manual input, form#manual select { background: var(--panel); color: var(--text); border: 1px solid var(--line);
     border-radius: 5px; padding: 6px; font-size: 13px; width: 80px; }
   form#manual input[name=name] { width: 90px; }
-  button { cursor: pointer; border: 0; border-radius: 5px; padding: 7px 12px; font-weight: 600; color: #fff; background: #334155; }
-  button.buy { background: var(--green); color: #052e16; }
+  button { cursor: pointer; border: 0; border-radius: 5px; padding: 7px 12px; font-weight: 600; color: #fff; background: #111; }
+  button.buy { background: #111; color: #fff; }
   button.sell { background: var(--red); }
-  #botBtn.on { background: var(--green); color: #052e16; }
-  #botBtn.off { background: #475569; }
+  #botBtn.on { background: #111; color: #fff; }
+  #botBtn.off { background: #cfc6ad; color: #111; }
   .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--red); display: inline-block; }
   .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
   .qrbox { display: flex; align-items: center; gap: 8px; }
@@ -41,7 +41,7 @@
   #qr:empty { display: none; }
   #phoneUrl { font-size: 12px; color: var(--accent); max-width: 260px; word-break: break-all; }
   #phoneUrl.big { font-size: 20px; font-weight: bold; }
-  #msg { color: #fbbf24; font-size: 12px; min-height: 14px; width: 100%; }
+  #msg { color: #7a1f1f; font-size: 12px; min-height: 14px; width: 100%; }
 
   /* ---------- panel grid ---------- */
   main { display: grid; grid-template-columns: 1.55fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; padding: 8px; min-height: 0; }
@@ -50,19 +50,19 @@
   .panel h2 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
     display: flex; align-items: center; gap: 10px; }
   .tabs { margin-left: auto; display: flex; gap: 4px; }
-  .tabs button { padding: 3px 9px; font-size: 11px; background: #1e293b; color: var(--muted); }
-  .tabs button.active { background: var(--accent); color: #082f49; }
+  .tabs button { padding: 3px 9px; font-size: 11px; background: #e6dec6; color: var(--muted); }
+  .tabs button.active { background: #111; color: #fff; }
 
   /* ---------- trees ---------- */
   .trees { flex: 1; display: flex; gap: 8px; min-height: 0; position: relative; }
   .tv { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
   .trees.idmode .tv.second { display: none; }
   .tv .name { font-size: 12px; font-weight: bold; }
-  .tv .box { flex: 1; position: relative; min-height: 0; border: 1px solid var(--line); border-radius: 6px; background: #0b1222; }
+  .tv .box { flex: 1; position: relative; min-height: 0; border: 1px solid var(--line); border-radius: 6px; background: #fffaf0; }
   .tv canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .tv .info { font-size: 11px; color: var(--muted); font-family: Consolas, monospace; padding-top: 3px; }
   #flash { position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none;
-    font-size: 30px; font-weight: 800; color: #fbbf24; text-shadow: 0 0 18px #f59e0b; opacity: 0; letter-spacing: 1px; }
+    font-size: 30px; font-weight: 800; color: #111; text-shadow: 0 0 14px rgba(0,0,0,.25); opacity: 0; letter-spacing: 1px; }
   #flash.show { animation: flashAnim 1.5s ease-out; }
   @keyframes flashAnim { 0% { opacity: 0; transform: scale(.7); } 15% { opacity: 1; transform: scale(1.05); }
     75% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
@@ -78,14 +78,14 @@
   .row.sell span:nth-child(2) { color: var(--red); } .row.buy span:nth-child(2) { color: var(--green); }
   .row span { position: relative; }
   .row.flash { animation: rowFlash .7s; }
-  @keyframes rowFlash { from { background: rgba(251,191,36,.45); } to { background: transparent; } }
-  .spread { text-align: center; background: #1e293b; color: #fbbf24; padding: 3px; margin: 3px 0; border-radius: 4px; font-weight: bold; }
+  @keyframes rowFlash { from { background: rgba(0,0,0,.2); } to { background: transparent; } }
+  .spread { text-align: center; background: #111; color: #f5efe0; padding: 3px; margin: 3px 0; border-radius: 4px; font-weight: bold; }
   .empty { color: var(--muted); text-align: center; padding: 4px; font-size: 12px; }
 
   /* ---------- trade feed ---------- */
   #spark { width: 100%; height: 46px; flex: none; }
   #feed { flex: 1; overflow: hidden; font-family: Consolas, monospace; font-size: 12.5px; min-height: 0; }
-  #feed div { padding: 2px 4px; border-bottom: 1px solid #16213a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #feed div { padding: 2px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #feed .new { animation: rowFlash 1s; }
   #feed .t { color: var(--muted); }
 
@@ -176,7 +176,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-var GREEN = '#22c55e', RED = '#ef4444', BG = '#0b1222';
+var GREEN = '#111111', RED = '#8a8a8a', BG = '#fffaf0';
 var ANIM_MS = 500;
 
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -273,7 +273,7 @@ TreeView.prototype.draw = function (now) {
   if (t >= 1) { for (id in this.nodes) if (this.nodes[id].a1 === 0) delete this.nodes[id]; }
 
   if (!this.lastTree) {
-    ctx.fillStyle = '#475569'; ctx.font = '13px Consolas, monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#8a8a8a'; ctx.font = '13px Consolas, monospace'; ctx.textAlign = 'center';
     ctx.fillText('(empty tree)', this.W / 2, this.H / 2);
   }
 
@@ -283,7 +283,7 @@ TreeView.prototype.draw = function (now) {
     var c = cur[id]; nd = c.nd;
     if (nd.a1 !== 1 || !nd.parent || !cur[nd.parent]) continue;
     p = cur[nd.parent];
-    ctx.strokeStyle = 'rgba(148,163,184,' + (0.55 * Math.min(c.a, p.a)) + ')';
+    ctx.strokeStyle = 'rgba(60,60,60,' + (0.55 * Math.min(c.a, p.a)) + ')';
     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(c.x, c.y); ctx.stroke();
   }
 
@@ -300,12 +300,12 @@ TreeView.prototype.draw = function (now) {
     ctx.fillStyle = BG; ctx.fill();
     ctx.lineWidth = nd.best ? 3 : 1.8; ctx.strokeStyle = col; ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     var fs = Math.max(7, Math.round(rr * 0.6));
     ctx.font = 'bold ' + fs + 'px Consolas, monospace';
     if (rr >= 9) {
       ctx.fillText(this.byId ? '#' + nd.id : nd.p, k.x, k.y - (rr > 13 ? fs * 0.3 : 0));
-      if (rr > 13) { ctx.font = Math.max(7, fs - 2) + 'px Consolas, monospace'; ctx.fillStyle = '#94a3b8'; ctx.fillText('q' + nd.q, k.x, k.y + fs * 0.7); }
+      if (rr > 13) { ctx.font = Math.max(7, fs - 2) + 'px Consolas, monospace'; ctx.fillStyle = '#555'; ctx.fillText('q' + nd.q, k.x, k.y + fs * 0.7); }
     }
     if (nd.best && nd.a1 === 1) {
       ctx.fillStyle = col; ctx.font = 'bold 10px Consolas, monospace';
@@ -334,7 +334,7 @@ function setMode(isId) {
   document.getElementById('tabID').classList.toggle('active', isId);
   var nameA = document.getElementById('nameA');
   nameA.textContent = isId ? 'ORDER ID TREE (key = id)' : 'BUY TREE';
-  nameA.style.color = isId ? '#38bdf8' : GREEN;
+  nameA.style.color = isId ? '#111' : GREEN;
   viewA.nodes = {}; viewB.nodes = {};
   viewA.color = GREEN;
   setTimeout(function () { resizeAll(); renderTrees(); }, 0);
@@ -425,16 +425,16 @@ function drawSpark() {
   var W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (prices.length < 2) { ctx.fillStyle = '#475569'; ctx.font = '11px sans-serif'; ctx.fillText('waiting for trades...', 6, H / 2 + 4); return; }
+  if (prices.length < 2) { ctx.fillStyle = '#8a8a8a'; ctx.font = '11px sans-serif'; ctx.fillText('waiting for trades...', 6, H / 2 + 4); return; }
   var lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
   if (hi === lo) { hi++; lo--; }
-  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6; ctx.beginPath();
+  ctx.strokeStyle = '#111'; ctx.lineWidth = 1.6; ctx.beginPath();
   prices.forEach(function (v, i) {
     var x = 4 + i * (W - 8) / (prices.length - 1), y = H - 4 - (v - lo) / (hi - lo) * (H - 8);
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
   ctx.stroke();
-  ctx.fillStyle = '#64748b'; ctx.font = '10px Consolas, monospace';
+  ctx.fillStyle = '#6b6558'; ctx.font = '10px Consolas, monospace';
   ctx.fillText(hi, 2, 10); ctx.fillText(lo, 2, H - 2);
 }
 
@@ -446,7 +446,7 @@ function drawBench() {
   var W = cv.clientWidth, H = cv.clientHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (!benchData) { ctx.fillStyle = '#64748b'; ctx.font = '12px sans-serif'; ctx.fillText('loading bench.json ...', 10, 20); return; }
+  if (!benchData) { ctx.fillStyle = '#6b6558'; ctx.font = '12px sans-serif'; ctx.fillText('loading bench.json ...', 10, 20); return; }
 
   var maxV = 1; benchData.forEach(function (d) { maxV = Math.max(maxV, d.avl, d.list); });
   var maxLog = Math.ceil(Math.log10(maxV));
@@ -458,8 +458,8 @@ function drawBench() {
   ctx.font = '10px Consolas, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (var e = 0; e <= maxLog; e++) {
     var y = bottom - plotH * e / maxLog;
-    ctx.strokeStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
-    ctx.fillStyle = '#64748b'; ctx.fillText(e === 0 ? '1ms' : '10^' + e, left - 4, y);
+    ctx.strokeStyle = '#d9d0b8'; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
+    ctx.fillStyle = '#6b6558'; ctx.fillText(e === 0 ? '1ms' : '10^' + e, left - 4, y);
   }
   var groupW = (right - left) / benchData.length, bw = Math.min(46, groupW * 0.3);
   benchData.forEach(function (d, i) {
@@ -467,16 +467,16 @@ function drawBench() {
     [[d.avl, GREEN, -bw - 2], [d.list, RED, 2]].forEach(function (b) {
       var h = Math.max(2, barH(b[0]));
       ctx.fillStyle = b[1]; ctx.fillRect(cx + b[2], bottom - h, bw, h);
-      ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = '10px Consolas, monospace';
+      ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = '10px Consolas, monospace';
       ctx.fillText(fmtMs(b[0]), cx + b[2] + bw / 2, bottom - h - 2);
     });
-    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px sans-serif'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#111'; ctx.font = 'bold 12px sans-serif'; ctx.textBaseline = 'alphabetic';
     ctx.fillText(Math.round(d.list / d.avl) + 'x faster', cx, 14);
-    ctx.fillStyle = '#94a3b8'; ctx.font = '11px sans-serif'; ctx.fillText((d.n / 1000) + 'k orders', cx, H - 6);
+    ctx.fillStyle = '#555'; ctx.font = '11px sans-serif'; ctx.fillText((d.n / 1000) + 'k orders', cx, H - 6);
   });
   ctx.fillStyle = GREEN; ctx.fillRect(left + 4, 20, 8, 8);
-  ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left'; ctx.font = '10px sans-serif'; ctx.fillText('AVL', left + 15, 28);
-  ctx.fillStyle = RED; ctx.fillRect(left + 46, 20, 8, 8); ctx.fillStyle = '#94a3b8'; ctx.fillText('Linked list', left + 57, 28);
+  ctx.fillStyle = '#555'; ctx.textAlign = 'left'; ctx.font = '10px sans-serif'; ctx.fillText('AVL', left + 15, 28);
+  ctx.fillStyle = RED; ctx.fillRect(left + 46, 20, 8, 8); ctx.fillStyle = '#555'; ctx.fillText('Linked list', left + 57, 28);
 }
 fetch('bench.json').then(function (r) { return r.json(); }).then(function (d) { benchData = d; drawBench(); }).catch(function () {});
 
