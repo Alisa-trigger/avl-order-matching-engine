@@ -1,0 +1,12 @@
+{
+  "name": "avl-order-matching-engine",
+  "version": "1.0.0",
+  "description": "AVL tree based order matching engine (DSA semester project)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
