@@ -91,7 +91,7 @@ const server = http.createServer((req, res) => {
 
 // ---------------- WebSocket ----------------
 const wss = new WebSocketServer({ server });
-let botsOn = true;
+let botsOn = !process.env.NO_BOTS;   // NO_BOTS=1 starts with bots off (used by e2e.js)
 
 function broadcast(reply) {
   latest = reply;
@@ -172,7 +172,7 @@ async function botStep() {
   if (!botsOn || !engine || !latest) return;
   const resting = Math.max(countNodes(latest.buy), countNodes(latest.sell));
   const wantCancel = botOrders.length > 12 ? Math.random() < 0.5 : false;
-  const bookTooBig = resting > 60 && Math.random() < 0.8;
+  const bookTooBig = resting > 20 && Math.random() < 0.8;
 
   if ((wantCancel || bookTooBig) && botOrders.length > 0) {
     const id = botOrders.shift();                       // oldest bot order

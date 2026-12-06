@@ -20,7 +20,7 @@ npm start      # -> http://localhost:3000
 
 On Windows run `.\tests`, `.\benchmark`. `-static` is needed on some MinGW installs. `benchmark` needs the `public/` folder (already in the repo) and takes about a minute (the linked-list version is slow, that is the point). `public/bench.json` is committed so the website does not need to run it.
 The engine also works by hand: run `./engine` and type `BUY 105 8 Ali`, `SELL 101 5 Bilal`, `CANCEL 1`, `STATE`.
-`node e2e.js` (with the server running) is a quick end-to-end check with 3 WebSocket clients.
+`NO_BOTS=1 node server.js` then `node e2e.js` is a quick end-to-end check with 3 WebSocket clients (bots off so the book is clean).
 
 ## The three trees
 

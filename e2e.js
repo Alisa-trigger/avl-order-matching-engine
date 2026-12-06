@@ -1,4 +1,5 @@
-// e2e.js - quick end-to-end check: 3 WebSocket clients against a running server (npm start).
+// e2e.js - quick end-to-end check: 3 WebSocket clients against a running server.
+// Start the server first with bots off:  NO_BOTS=1 node server.js   (PowerShell: $env:NO_BOTS=1; node server.js)
 const WebSocket = require('ws');
 const assert = require('assert');
 const URL = 'ws://localhost:' + (process.env.PORT || 3000);

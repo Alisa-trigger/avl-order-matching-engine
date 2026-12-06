@@ -39,6 +39,36 @@
   #nameBox { position: fixed; inset: 0; background: var(--bg); z-index: 10; display: flex; flex-direction: column; justify-content: center; padding: 24px; gap: 14px; }
   #nameBox input { height: 60px; font-size: 24px; text-align: center; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; }
   #nameBox button { height: 60px; font-size: 20px; font-weight: 800; border: 0; border-radius: 12px; background: #111; color: #fff; }
+
+/* ===== neo-brutalism, white, no blur ===== */
+:root { --bg:#fff; --panel:#fff; --line:#111; --muted:#555; --err:#dc2626; --ok:#16a34a; }
+body { background:#fff; }
+h1 { font-weight:900; text-transform:uppercase; }
+.dot { border:2px solid #111; background:var(--err); }
+.dot.ok { background:var(--ok); }
+.quote div { background:#fff; border:3px solid #111; border-radius:0; box-shadow:4px 4px 0 #111; }
+.toggle button { border:3px solid #111; border-radius:0; box-shadow:4px 4px 0 #111; opacity:1; }
+.toggle button:not(.active) { background:#fff !important; color:#111 !important; box-shadow:none; }
+#tBuy.active { background:#111; color:#fff; } #tSell.active { background:#8a8a8a; color:#111; }
+.field button { background:#fff; color:#111; border:3px solid #111; border-radius:0; box-shadow:3px 3px 0 #111; }
+.field button:active, #place:active, .item .cancel:active { transform:translate(3px,3px); box-shadow:none; }
+.field input { background:#fff; border:3px solid #111; border-radius:0; font-weight:700; }
+#place { border:3px solid #111; border-radius:0; box-shadow:5px 5px 0 #111; background:#111; color:#fff; }
+#place.sell { background:#8a8a8a; color:#111; }
+h2 { color:#111; font-weight:900; border-bottom:3px solid #111; padding-bottom:3px; }
+.item { background:#fff; border:3px solid #111; border-radius:0; box-shadow:3px 3px 0 #111; }
+.item .cancel { border:3px solid #111; border-radius:0; background:var(--err); color:#fff; box-shadow:2px 2px 0 #111; }
+.B { color:#111; } .S { color:#666; }
+#toast { border:3px solid #111; border-radius:0; box-shadow:5px 5px 0 #111; background:#fff; font-weight:700; }
+#toast.ok { background:var(--ok); color:#fff; }
+#toast.err { background:var(--err); color:#fff; }
+#nameBox { background:#fff; }
+#nameBox input { background:#fff; border:3px solid #111; border-radius:0; }
+#nameBox button { background:#111; color:#fff; border:3px solid #111; border-radius:0; box-shadow:5px 5px 0 #111; }
+@media (min-width: 700px) { body { margin-top:16px; border:3px solid #111; box-shadow:8px 8px 0 #111; } }
+@media (max-width: 360px) { .quote b { font-size:18px; } .field button { width:48px; } }
+.ticker { border:3px solid #111; box-shadow:4px 4px 0 #111; padding:6px 10px; margin-bottom:12px; font-weight:900; text-align:center; font-size:17px; }
+.ticker small { display:block; font-size:11px; color:#555; text-transform:uppercase; }
 </style>
 </head>
 <body>
@@ -54,10 +84,12 @@
 
 <h1><span>Trading as <b id="who" style="color:var(--accent)"></b></span><span class="dot" id="dot"></span></h1>
 
+<div class="ticker"><small>Trading</small>IIUI Corp (IIUI) shares</div>
+
 <div class="quote">
   <div><b class="B" id="qBid">-</b><span>Best bid</span></div>
   <div><b class="S" id="qAsk">-</b><span>Best ask</span></div>
-  <div><b id="qLast">-</b><span>Last price</span></div>
+  <div><b id="qLast">-</b><span>Last price (Rs)</span></div>
 </div>
 
 <div class="toggle">
@@ -102,9 +134,9 @@ function collect(t, map) { if (!t) return; map[t.id] = t; collect(t.l, map); col
 
 /* ---- toast ---- */
 var toastTimer;
-function toast(text) {
-  var t = $('toast'); t.textContent = text; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3200);
+function toast(text, kind) {
+  var t = $('toast'); t.textContent = text; t.className = 'show ' + (kind || '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ''; }, 3200);
 }
 
 /* ---- buy / sell toggle, price prefill ---- */
@@ -139,10 +171,10 @@ function connect() {
     if (m.type === 'update') onUpdate(m);
     else if (m.type === 'ack') onAck(m);
     else if (m.type === 'cancelAck') {
-      if (m.ok) { myOrders = myOrders.filter(function (o) { return o.id !== m.id; }); toast('Order #' + m.id + ' cancelled'); }
-      else toast('Order #' + m.id + ' is already gone');
+      if (m.ok) { myOrders = myOrders.filter(function (o) { return o.id !== m.id; }); toast('Order #' + m.id + ' cancelled', 'ok'); }
+      else toast('Order #' + m.id + ' is already gone', 'err');
       renderOrders();
-    } else if (m.type === 'error') toast(m.msg);
+    } else if (m.type === 'error') toast(m.msg, 'err');
   };
 }
 connect();
@@ -156,8 +188,7 @@ function onUpdate(m) {
     m.trades.forEach(function (t) {
       if (t.buyer === myName || t.seller === myName) {
         var time = new Date().toTimeString().slice(0, 8);
-        myTrades.unshift(time + '  ' + (t.buyer === myName ? 'Bought ' : 'Sold ') + t.qty + ' @ Rs ' + t.price +
-                         (t.buyer === myName ? ' from ' + t.seller : ' to ' + t.buyer));
+        myTrades.unshift(time + '  ' + (t.buyer === myName ? 'Bought ' : 'Sold ') + t.qty + ' IIUI shares ' + (t.buyer === myName ? 'from ' + t.seller : 'to ' + t.buyer) + ' @ Rs ' + t.price);
         if (myTrades.length > 15) myTrades.pop();
       }
     });
@@ -174,16 +205,16 @@ function onAck(m) {
     var qty = 0, cost = 0;
     m.trades.forEach(function (t) { qty += t.qty; cost += t.qty * t.price; });
     var avg = Math.round(cost / qty * 100) / 100;
-    toast('✅ Matched! You ' + (mySide === 'BUY' ? 'bought ' : 'sold ') + qty + ' @ Rs ' + avg);
-  } else toast('Order #' + m.id + ' placed');
+    toast('✅ Matched! You ' + (mySide === 'BUY' ? 'bought ' : 'sold ') + qty + ' IIUI shares @ Rs ' + avg, 'ok');
+  } else toast('Order #' + m.id + ' placed', 'ok');
   renderOrders();
 }
 
 /* ---- place order ---- */
 $('place').onclick = function () {
   var price = parseInt($('price').value, 10), qty = parseInt($('qty').value, 10);
-  if (!(price >= 1) || !(qty >= 1)) { toast('Enter a price and quantity'); return; }
-  if (!ws || ws.readyState !== 1) { toast('Not connected yet...'); return; }
+  if (!(price >= 1) || !(qty >= 1)) { toast('Enter a price and quantity', 'err'); return; }
+  if (!ws || ws.readyState !== 1) { toast('Not connected yet...', 'err'); return; }
   pendingSides.push(side);
   ws.send(JSON.stringify({ type: 'order', side: side, price: price, qty: qty, name: myName }));
 };
@@ -199,7 +230,7 @@ function renderOrders() {
   myOrders.forEach(function (o) {
     var n = live[o.id];
     if (n) {
-      html += '<div class="item"><span><b class="' + n.s + '">' + (n.s === 'B' ? 'BUY' : 'SELL') + '</b> #' + o.id + ' &nbsp;' + n.q + ' @ Rs ' + n.p + '</span>' +
+      html += '<div class="item"><span><b class="' + n.s + '">' + (n.s === 'B' ? 'BUY' : 'SELL') + '</b> #' + o.id + ' &nbsp;' + n.q + ' shares @ Rs ' + n.p + '</span>' +
               '<button class="cancel" data-id="' + o.id + '">Cancel</button></div>';
     } else {
       html += '<div class="item filled"><span>#' + o.id + ' ' + o.side + ' &nbsp;Filled</span></div>';   // no longer in the ID tree
