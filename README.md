@@ -15,12 +15,12 @@ g++ -O2 -Wall -std=c++17 -static tests.cpp -o tests && ./tests
 g++ -O2 -Wall -std=c++17 -static benchmark.cpp -o benchmark && ./benchmark
 g++ -O2 -Wall -std=c++17 -static main.cpp -o engine
 npm install
-npm start      # -> http://localhost:3000
+npm start      # (or npm run dev) -> http://localhost:3000
 ```
 
 On Windows run `.\tests`, `.\benchmark`. `-static` is needed on some MinGW installs. `benchmark` needs the `public/` folder (already in the repo) and takes about a minute (the linked-list version is slow, that is the point). `public/bench.json` is committed so the website does not need to run it.
 The engine also works by hand: run `./engine` and type `BUY 105 8 Ali`, `SELL 101 5 Bilal`, `CANCEL 1`, `STATE`.
-`NO_BOTS=1 node server.js` then `node e2e.js` is a quick end-to-end check with 3 WebSocket clients (bots off so the book is clean).
+`npm start` then `node e2e.js` is a quick end-to-end check with 3 WebSocket clients (run it on a freshly started server). Bots are OFF until you press the Bots button; Reset empties the order book.
 
 ## The three trees
 
@@ -74,7 +74,21 @@ The gap grows with the book size, which is the O(log n) vs O(n) difference. Numb
 
 ## Files
 
-`avl.h` AVL tree, `engine.h` matching engine, `main.cpp` console/JSON front end, `tests.cpp` unit tests, `benchmark.cpp` AVL vs list, `server.js` Node server (ws), `public/index.html` projector screen, `public/phone.html` phone page, `e2e.js` end-to-end check.
+**Core (learn these for the viva)**
+- `avl.h` AVL tree
+- `engine.h` matching engine
+- `main.cpp` reads commands, prints JSON
+- `tests.cpp` unit tests, `benchmark.cpp` AVL vs linked list
+
+**Web**
+- `server.js` Node server (ws), `e2e.js` end-to-end check
+- `public/index.html` + `index.css` main screen
+- `public/tree.js` draws and animates a tree
+- `public/panels.js` rotation banner, order book, trade feed, chart
+- `public/main.js` tabs, tooltip, help, QR, server messages
+- `public/phone.html` + `phone.css` + `phone.js` phone page
+- `public/common.js` helpers shared by both pages
+- `public/qrcode.min.js` third-party QR code library (not written by us)
 
 ## Deploy on Render (Docker)
 

@@ -1,251 +1,69 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Trade - AVL Exchange</title>
-<style>
-  :root { --bg:#f5efe0; --panel:#fffdf6; --line:#d9d0b8; --text:#111111; --muted:#6b6558; --green:#111111; --red:#8a8a8a; --accent:#111111; }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", Arial, sans-serif; padding: 12px; max-width: 480px; margin: 0 auto; }
-  h1 { font-size: 18px; margin: 4px 0 10px; display: flex; justify-content: space-between; align-items: center; }
-  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--red); }
-  .dot.ok { background: var(--green); }
-  .quote { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
-  .quote div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; text-align: center; }
-  .quote b { display: block; font-size: 22px; font-family: Consolas, monospace; }
-  .quote span { font-size: 11px; color: var(--muted); text-transform: uppercase; }
-  .toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-  .toggle button { height: 64px; font-size: 22px; font-weight: 800; border: 3px solid transparent; border-radius: 12px; color: #fff; opacity: .45; }
-  #tBuy { background: #111; color: #fff; } #tSell { background: var(--red); }
-  .toggle button.active { opacity: 1; border-color: #fff; }
-  .field { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-  .field label { width: 52px; color: var(--muted); font-size: 14px; }
-  .field button { width: 56px; height: 56px; font-size: 28px; border: 0; border-radius: 10px; background: #e6dec6; color: var(--text); }
-  .field input { flex: 1; min-width: 0; height: 56px; font-size: 24px; text-align: center; background: var(--panel); color: var(--text);
-    border: 1px solid var(--line); border-radius: 10px; font-family: Consolas, monospace; }
-  #place { width: 100%; height: 66px; font-size: 22px; font-weight: 800; border: 0; border-radius: 12px; color: #fff; background: #111; margin: 4px 0 14px; }
-  #place.sell { background: var(--red); color: #fff; }
-  h2 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 14px 0 6px; }
-  .item { display: flex; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line);
-    border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; font-size: 15px; }
-  .item.filled { opacity: .55; }
-  .item .cancel { background: #111; color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 14px; font-weight: 700; }
-  .B { color: var(--green); } .S { color: var(--red); }
-  .none { color: var(--muted); font-size: 13px; padding: 4px; }
-  #toast { position: fixed; left: 12px; right: 12px; top: 12px; max-width: 456px; margin: 0 auto; background: #fffdf6; border: 2px solid #111;
-    border-radius: 12px; padding: 14px; font-size: 16px; text-align: center; opacity: 0; transform: translateY(-20px); transition: .25s; pointer-events: none; z-index: 5; }
-  #toast.show { opacity: 1; transform: none; }
-  #nameBox { position: fixed; inset: 0; background: var(--bg); z-index: 10; display: flex; flex-direction: column; justify-content: center; padding: 24px; gap: 14px; }
-  #nameBox input { height: 60px; font-size: 24px; text-align: center; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; }
-  #nameBox button { height: 60px; font-size: 20px; font-weight: 800; border: 0; border-radius: 12px; background: #111; color: #fff; }
-
-/* ===== neo-brutalism, white, no blur ===== */
-:root { --bg:#fff; --panel:#fff; --line:#111; --muted:#555; --err:#dc2626; --ok:#16a34a; }
-body { background:#fff; }
-h1 { font-weight:900; text-transform:uppercase; }
-.dot { border:2px solid #111; background:var(--err); }
-.dot.ok { background:var(--ok); }
-.quote div { background:#fff; border:3px solid #111; border-radius:0; box-shadow:4px 4px 0 #111; }
-.toggle button { border:3px solid #111; border-radius:0; box-shadow:4px 4px 0 #111; opacity:1; }
-.toggle button:not(.active) { background:#fff !important; color:#111 !important; box-shadow:none; }
-#tBuy.active { background:#111; color:#fff; } #tSell.active { background:#8a8a8a; color:#111; }
-.field button { background:#fff; color:#111; border:3px solid #111; border-radius:0; box-shadow:3px 3px 0 #111; }
-.field button:active, #place:active, .item .cancel:active { transform:translate(3px,3px); box-shadow:none; }
-.field input { background:#fff; border:3px solid #111; border-radius:0; font-weight:700; }
-#place { border:3px solid #111; border-radius:0; box-shadow:5px 5px 0 #111; background:#111; color:#fff; }
-#place.sell { background:#8a8a8a; color:#111; }
-h2 { color:#111; font-weight:900; border-bottom:3px solid #111; padding-bottom:3px; }
-.item { background:#fff; border:3px solid #111; border-radius:0; box-shadow:3px 3px 0 #111; }
-.item .cancel { border:3px solid #111; border-radius:0; background:var(--err); color:#fff; box-shadow:2px 2px 0 #111; }
-.B { color:#111; } .S { color:#666; }
-#toast { border:3px solid #111; border-radius:0; box-shadow:5px 5px 0 #111; background:#fff; font-weight:700; }
-#toast.ok { background:var(--ok); color:#fff; }
-#toast.err { background:var(--err); color:#fff; }
-#nameBox { background:#fff; }
-#nameBox input { background:#fff; border:3px solid #111; border-radius:0; }
-#nameBox button { background:#111; color:#fff; border:3px solid #111; border-radius:0; box-shadow:5px 5px 0 #111; }
-@media (min-width: 700px) { body { margin-top:16px; border:3px solid #111; box-shadow:8px 8px 0 #111; } }
-@media (max-width: 360px) { .quote b { font-size:18px; } .field button { width:48px; } }
-.ticker { border:3px solid #111; box-shadow:4px 4px 0 #111; padding:6px 10px; margin-bottom:12px; font-weight:900; text-align:center; font-size:17px; }
-.ticker small { display:block; font-size:11px; color:#555; text-transform:uppercase; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Trade - AVL Exchange</title>
+  <link rel="stylesheet" href="phone.css">
 </head>
-<body>
+<body data-tab="trade">
 
-<div id="nameBox" style="display:none">
-  <h1 style="justify-content:center;font-size:24px">Welcome to the AVL Exchange</h1>
-  <div style="text-align:center;color:var(--muted)">Enter your trader name</div>
+<!-- asked once, then remembered -->
+<div id="nameBox">
+  <h1>Welcome to the AVL Exchange</h1>
+  <div class="hint">Enter your trader name</div>
   <input id="nameIn" maxlength="16" placeholder="e.g. Ali" autocomplete="off">
   <button id="nameGo">Start trading</button>
 </div>
 
 <div id="toast"></div>
 
-<h1><span>Trading as <b id="who" style="color:var(--accent)"></b></span><span class="dot" id="dot"></span></h1>
+<!-- always visible: who you are and the current prices -->
+<header>
+  <div class="top"><span>NovaTech shares</span><span><b id="who"></b> <span class="dot" id="dot"></span></span></div>
+  <div class="quote">
+    <div><b class="B" id="qBid">-</b><span>Best bid</span></div>
+    <div><b class="S" id="qAsk">-</b><span>Best ask</span></div>
+    <div><b id="qLast">-</b><span>Last price</span></div>
+  </div>
+</header>
 
-<div class="ticker"><small>Trading</small>IIUI Corp (IIUI) shares</div>
+<!-- tab 1: place an order -->
+<section class="tab" id="tab-trade">
+  <div class="toggle">
+    <button id="tBuy" class="active">BUY</button>
+    <button id="tSell">SELL</button>
+  </div>
+  <div class="field"><label>Price</label><button id="pMinus">-</button><input id="price" type="number" inputmode="numeric" min="1"><button id="pPlus">+</button></div>
+  <div class="field"><label>Shares</label><button id="qMinus">-</button><input id="qty" type="number" inputmode="numeric" min="1" value="5"><button id="qPlus">+</button></div>
+  <button id="place">Place BUY Order</button>
+</section>
 
-<div class="quote">
-  <div><b class="B" id="qBid">-</b><span>Best bid</span></div>
-  <div><b class="S" id="qAsk">-</b><span>Best ask</span></div>
-  <div><b id="qLast">-</b><span>Last price (Rs)</span></div>
-</div>
+<!-- tab 2: my orders and trades -->
+<section class="tab" id="tab-orders">
+  <h2>My Orders</h2>
+  <div id="orders"><div class="none">No orders yet</div></div>
+  <h2>My Trades</h2>
+  <div id="trades"><div class="none">No trades yet</div></div>
+</section>
 
-<div class="toggle">
-  <button id="tBuy" class="active">BUY</button>
-  <button id="tSell">SELL</button>
-</div>
+<!-- tab 3: live trees -->
+<section class="tab" id="tab-trees">
+  <div class="treehead">Buy tree <span id="infoA"></span></div>
+  <div class="treebox"><svg id="cvA"></svg></div>
+  <div class="treehead">Sell tree <span id="infoB"></span></div>
+  <div class="treebox"><svg id="cvB"></svg></div>
+  <div class="none">Black circle = next order to be matched.</div>
+</section>
 
-<div class="field"><label>Price</label><button id="pMinus">-</button><input id="price" type="number" inputmode="numeric" min="1"><button id="pPlus">+</button></div>
-<div class="field"><label>Qty</label><button id="qMinus">-</button><input id="qty" type="number" inputmode="numeric" min="1" value="5"><button id="qPlus">+</button></div>
+<nav class="tabbar">
+  <button data-tab="trade" class="active">Trade</button>
+  <button data-tab="orders">My Orders</button>
+  <button data-tab="trees">Trees</button>
+</nav>
 
-<button id="place">Place BUY Order</button>
-
-<h2>My Orders</h2>
-<div id="orders"><div class="none">No orders yet</div></div>
-
-<h2>My Trades</h2>
-<div id="trades"><div class="none">No trades yet</div></div>
-
-<script>
-var myName = '', side = 'BUY', priceTouched = false, last = null, lastPrice = null;
-var myOrders = [];      // [{id, side, price, cancelled}]
-var myTrades = [];      // text lines
-var pendingSides = [];  // side of each order I sent, to match acks (they arrive in order)
-
-function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-function cleanName(s) { return String(s || '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 16) || 'anon'; }
-function $(id) { return document.getElementById(id); }
-
-/* ---- name (remembered in localStorage) ---- */
-try { myName = localStorage.getItem('traderName') || ''; } catch (e) {}
-function startWithName(n) {
-  myName = cleanName(n);
-  try { localStorage.setItem('traderName', myName); } catch (e) {}
-  $('who').textContent = myName; $('nameBox').style.display = 'none';
-}
-if (myName) startWithName(myName); else $('nameBox').style.display = 'flex';
-$('nameGo').onclick = function () { startWithName($('nameIn').value); };
-
-/* ---- helpers on the trees ---- */
-function leftmost(t) { while (t && t.l) t = t.l; return t; }
-function collect(t, map) { if (!t) return; map[t.id] = t; collect(t.l, map); collect(t.r, map); }
-
-/* ---- toast ---- */
-var toastTimer;
-function toast(text, kind) {
-  var t = $('toast'); t.textContent = text; t.className = 'show ' + (kind || '');
-  clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.className = ''; }, 3200);
-}
-
-/* ---- buy / sell toggle, price prefill ---- */
-function prefillPrice() {
-  if (priceTouched || !last) return;
-  var n = side === 'BUY' ? leftmost(last.sell) : leftmost(last.buy);       // buy at best ask, sell at best bid
-  var fallback = side === 'BUY' ? leftmost(last.buy) : leftmost(last.sell);
-  var p = n ? n.p : fallback ? fallback.p : lastPrice;
-  if (p) $('price').value = p;
-}
-function setSide(s) {
-  side = s; priceTouched = false;
-  $('tBuy').classList.toggle('active', s === 'BUY'); $('tSell').classList.toggle('active', s === 'SELL');
-  $('place').textContent = 'Place ' + s + ' Order'; $('place').className = s === 'SELL' ? 'sell' : '';
-  prefillPrice();
-}
-$('tBuy').onclick = function () { setSide('BUY'); };
-$('tSell').onclick = function () { setSide('SELL'); };
-function step(id, d) { var el = $(id); el.value = Math.max(1, (parseInt(el.value, 10) || 0) + d); if (id === 'price') priceTouched = true; }
-$('pMinus').onclick = function () { step('price', -1); }; $('pPlus').onclick = function () { step('price', 1); };
-$('qMinus').onclick = function () { step('qty', -1); };   $('qPlus').onclick = function () { step('qty', 1); };
-$('price').oninput = function () { priceTouched = true; };
-
-/* ---- websocket ---- */
-var ws;
-function connect() {
-  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-  ws.onopen = function () { $('dot').classList.add('ok'); ws.send(JSON.stringify({ type: 'hello' })); };
-  ws.onclose = function () { $('dot').classList.remove('ok'); setTimeout(connect, 2000); };
-  ws.onmessage = function (ev) {
-    var m = JSON.parse(ev.data);
-    if (m.type === 'update') onUpdate(m);
-    else if (m.type === 'ack') onAck(m);
-    else if (m.type === 'cancelAck') {
-      if (m.ok) { myOrders = myOrders.filter(function (o) { return o.id !== m.id; }); toast('Order #' + m.id + ' cancelled', 'ok'); }
-      else toast('Order #' + m.id + ' is already gone', 'err');
-      renderOrders();
-    } else if (m.type === 'error') toast(m.msg, 'err');
-  };
-}
-connect();
-
-function onUpdate(m) {
-  last = m;
-  var b = leftmost(m.buy), s = leftmost(m.sell);
-  $('qBid').textContent = b ? b.p : '-'; $('qAsk').textContent = s ? s.p : '-';
-  if (m.trades && m.trades.length) {
-    lastPrice = m.trades[m.trades.length - 1].price; $('qLast').textContent = lastPrice;
-    m.trades.forEach(function (t) {
-      if (t.buyer === myName || t.seller === myName) {
-        var time = new Date().toTimeString().slice(0, 8);
-        myTrades.unshift(time + '  ' + (t.buyer === myName ? 'Bought ' : 'Sold ') + t.qty + ' IIUI shares ' + (t.buyer === myName ? 'from ' + t.seller : 'to ' + t.buyer) + ' @ Rs ' + t.price);
-        if (myTrades.length > 15) myTrades.pop();
-      }
-    });
-    renderTrades();
-  }
-  prefillPrice();
-  renderOrders();
-}
-
-function onAck(m) {
-  var mySide = pendingSides.shift() || side;
-  myOrders.unshift({ id: m.id, side: mySide, price: 0 });
-  if (m.trades && m.trades.length) {
-    var qty = 0, cost = 0;
-    m.trades.forEach(function (t) { qty += t.qty; cost += t.qty * t.price; });
-    var avg = Math.round(cost / qty * 100) / 100;
-    toast('✅ Matched! You ' + (mySide === 'BUY' ? 'bought ' : 'sold ') + qty + ' IIUI shares @ Rs ' + avg, 'ok');
-  } else toast('Order #' + m.id + ' placed', 'ok');
-  renderOrders();
-}
-
-/* ---- place order ---- */
-$('place').onclick = function () {
-  var price = parseInt($('price').value, 10), qty = parseInt($('qty').value, 10);
-  if (!(price >= 1) || !(qty >= 1)) { toast('Enter a price and quantity', 'err'); return; }
-  if (!ws || ws.readyState !== 1) { toast('Not connected yet...', 'err'); return; }
-  pendingSides.push(side);
-  ws.send(JSON.stringify({ type: 'order', side: side, price: price, qty: qty, name: myName }));
-};
-
-function cancelOrder(id) { ws.send(JSON.stringify({ type: 'cancel', id: id })); }
-
-/* ---- lists ---- */
-function renderOrders() {
-  var live = {};
-  if (last) collect(last.ids, live);
-  if (myOrders.length === 0) { $('orders').innerHTML = '<div class="none">No orders yet</div>'; return; }
-  var html = '';
-  myOrders.forEach(function (o) {
-    var n = live[o.id];
-    if (n) {
-      html += '<div class="item"><span><b class="' + n.s + '">' + (n.s === 'B' ? 'BUY' : 'SELL') + '</b> #' + o.id + ' &nbsp;' + n.q + ' shares @ Rs ' + n.p + '</span>' +
-              '<button class="cancel" data-id="' + o.id + '">Cancel</button></div>';
-    } else {
-      html += '<div class="item filled"><span>#' + o.id + ' ' + o.side + ' &nbsp;Filled</span></div>';   // no longer in the ID tree
-    }
-  });
-  $('orders').innerHTML = html;
-}
-$('orders').onclick = function (e) {
-  var id = e.target.getAttribute && e.target.getAttribute('data-id');
-  if (id) cancelOrder(Number(id));
-};
-function renderTrades() {
-  $('trades').innerHTML = myTrades.length ? myTrades.map(function (t) { return '<div class="item" style="font-size:13px">' + esc(t) + '</div>'; }).join('')
-                                          : '<div class="none">No trades yet</div>';
-}
-</script>
+<script src="common.js"></script>
+<script src="tree.js"></script>
+<script src="phone.js"></script>
 </body>
 </html>

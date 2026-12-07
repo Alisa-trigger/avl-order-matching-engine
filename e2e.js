@@ -1,5 +1,5 @@
 // e2e.js - quick end-to-end check: 3 WebSocket clients against a running server.
-// Start the server first with bots off:  NO_BOTS=1 node server.js   (PowerShell: $env:NO_BOTS=1; node server.js)
+// Start a fresh server first (npm start), so the order book is empty.
 const WebSocket = require('ws');
 const assert = require('assert');
 const URL = 'ws://localhost:' + (process.env.PORT || 3000);

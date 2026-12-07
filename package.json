@@ -4,7 +4,8 @@
   "description": "AVL tree based order matching engine (DSA semester project)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "dev": "node server.js"
   },
   "dependencies": {
     "ws": "^8.18.0"

@@ -1,692 +1,154 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AVL Order Matching Engine</title>
-<style>
-  :root {
-    --bg: #f5efe0; --panel: #fffdf6; --line: #d9d0b8; --text: #111111; --muted: #6b6558;
-    --green: #111111; --red: #8a8a8a; --accent: #111111;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-    font-family: "Segoe UI", Arial, sans-serif; overflow: hidden; }
-  .mono { font-family: Consolas, "Courier New", monospace; }
-  body { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
-
-  /* ---------- header ---------- */
-  header { display: flex; align-items: center; gap: 18px; padding: 8px 16px; background: #ece3cb;
-    border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .title h1 { margin: 0; font-size: 20px; letter-spacing: .5px; }
-  .title small { color: var(--muted); font-size: 12px; }
-  .stats { display: flex; gap: 14px; }
-  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; min-width: 78px; }
-  .stat b { display: block; font-size: 17px; font-family: Consolas, monospace; color: var(--accent); }
-  .stat span { font-size: 10px; color: var(--muted); text-transform: uppercase; }
-  .spacer { flex: 1; }
-  form#manual { display: flex; gap: 6px; align-items: center; }
-  form#manual input, form#manual select { background: var(--panel); color: var(--text); border: 1px solid var(--line);
-    border-radius: 5px; padding: 6px; font-size: 13px; width: 80px; }
-  form#manual input[name=name] { width: 90px; }
-  button { cursor: pointer; border: 0; border-radius: 5px; padding: 7px 12px; font-weight: 600; color: #fff; background: #111; }
-  button.buy { background: #111; color: #fff; }
-  button.sell { background: var(--red); }
-  #botBtn.on { background: #111; color: #fff; }
-  #botBtn.off { background: #cfc6ad; color: #111; }
-  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--red); display: inline-block; }
-  .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
-  .qrbox { display: flex; align-items: center; gap: 8px; }
-  #qr { background: #fff; padding: 3px; border-radius: 4px; line-height: 0; }
-  #qr:empty { display: none; }
-  #phoneUrl { font-size: 12px; color: var(--accent); max-width: 260px; word-break: break-all; }
-  #phoneUrl.big { font-size: 20px; font-weight: bold; }
-  #msg { color: #7a1f1f; font-size: 12px; min-height: 14px; width: 100%; }
-
-  /* ---------- panel grid ---------- */
-  main { display: grid; grid-template-columns: 1.55fr 1fr; grid-template-rows: 1fr 1fr; gap: 8px; padding: 8px; min-height: 0; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
-    display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
-  .panel h2 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted);
-    display: flex; align-items: center; gap: 10px; }
-  .tabs { margin-left: auto; display: flex; gap: 4px; }
-  .tabs button { padding: 3px 9px; font-size: 11px; background: #e6dec6; color: var(--muted); }
-  .tabs button.active { background: #111; color: #fff; }
-
-  /* ---------- trees ---------- */
-  .trees { flex: 1; display: flex; gap: 8px; min-height: 0; position: relative; }
-  .tv { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-  .trees.idmode .tv.second { display: none; }
-  .tv .name { font-size: 12px; font-weight: bold; }
-  .tv .box { flex: 1; position: relative; min-height: 0; border: 1px solid var(--line); border-radius: 6px; background: #fffaf0; }
-  .tv canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .tv .info { font-size: 11px; color: var(--muted); font-family: Consolas, monospace; padding-top: 3px; }
-  #flash { position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none;
-    font-size: 30px; font-weight: 800; color: #111; text-shadow: 0 0 14px rgba(0,0,0,.25); opacity: 0; letter-spacing: 1px; }
-  #flash.show { animation: flashAnim 1.5s ease-out; }
-  @keyframes flashAnim { 0% { opacity: 0; transform: scale(.7); } 15% { opacity: 1; transform: scale(1.05); }
-    75% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
-
-  /* ---------- order book ---------- */
-  .book { flex: 1; display: flex; flex-direction: column; min-height: 0; font-family: Consolas, monospace; font-size: 13px; }
-  .bookhead, .row { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 2px 8px; text-align: right; position: relative; }
-  .bookhead { color: var(--muted); font-size: 11px; }
-  .side { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; min-height: 0; }
-  .side.bids { justify-content: flex-start; }
-  .row .bar { position: absolute; top: 1px; bottom: 1px; right: 0; width: var(--w); opacity: .22; }
-  .row.sell .bar { background: var(--red); } .row.buy .bar { background: var(--green); }
-  .row.sell span:nth-child(2) { color: var(--red); } .row.buy span:nth-child(2) { color: var(--green); }
-  .row span { position: relative; }
-  .row.flash { animation: rowFlash .7s; }
-  @keyframes rowFlash { from { background: rgba(0,0,0,.2); } to { background: transparent; } }
-  .spread { text-align: center; background: #111; color: #f5efe0; padding: 3px; margin: 3px 0; border-radius: 4px; font-weight: bold; }
-  .empty { color: var(--muted); text-align: center; padding: 4px; font-size: 12px; }
-
-  /* ---------- trade feed ---------- */
-  #spark { width: 100%; height: 46px; flex: none; }
-  #feed { flex: 1; overflow: hidden; font-family: Consolas, monospace; font-size: 12.5px; min-height: 0; }
-  #feed div { padding: 2px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #feed .new { animation: rowFlash 1s; }
-  #feed .t { color: var(--muted); }
-
-  /* ---------- performance ---------- */
-  #bench { flex: 1; width: 100%; min-height: 0; }
-  table.cx { border-collapse: collapse; width: 100%; font-size: 11.5px; margin-top: 4px; }
-  table.cx th, table.cx td { border: 1px solid var(--line); padding: 2px 6px; text-align: center; }
-  table.cx th { color: var(--muted); font-weight: 600; }
-  .g { color: var(--green); } .r { color: var(--red); }
-
-/* ===== neo-brutalism, white, no blur ===== */
-:root { --bg:#fff; --panel:#fff; --line:#111; --muted:#555; --err:#dc2626; --ok:#16a34a; }
-html, body { background:#fff; }
-header { background:#fff; border-bottom:4px solid #111; }
-.title h1 { font-weight:900; font-size:22px; text-transform:uppercase; letter-spacing:0; }
-.panel { background:#fff; border:3px solid #111; border-radius:0; box-shadow:6px 6px 0 #111; }
-.panel h2 { color:#111; font-weight:900; border-bottom:3px solid #111; padding-bottom:4px; }
-.stat { background:#fff; border:3px solid #111; border-radius:0; box-shadow:3px 3px 0 #111; }
-.stat b { color:#111; }
-button { border:3px solid #111; border-radius:0; box-shadow:3px 3px 0 #111; }
-button:active { transform:translate(3px,3px); box-shadow:none; }
-form#manual input, form#manual select { background:#fff; color:#111; border:3px solid #111; border-radius:0; font-weight:700; }
-#botBtn.off { background:#fff; color:#111; }
-.tabs button { background:#fff; color:#111; border-width:2px; box-shadow:2px 2px 0 #111; }
-.tabs button.active { background:#111; color:#fff; }
-.tv .box { background:#fff; border:3px solid #111; border-radius:0; }
-.dot { background:var(--err); border:2px solid #111; box-shadow:none; }
-.dot.ok { background:var(--ok); box-shadow:none; }
-#flash { text-shadow:3px 3px 0 #ccc; color:#111; }
-.spread { background:#111; color:#fff; border-radius:0; }
-.row.flash, #feed .new { animation:rowFlash .7s; }
-#msg { display:inline-block; width:auto; color:#fff; background:var(--err); border:3px solid #111; padding:3px 10px; font-weight:700; }
-#msg.ok { background:var(--ok); }
-#msg:empty { display:none; }
-table.cx th, table.cx td { border:2px solid #111; }
-table.cx th { color:#111; background:#eee; }
-#qr { border:3px solid #111; border-radius:0; padding:3px; }
-#feed div { border-bottom:2px solid #eee; }
-
-/* ===== responsive ===== */
-@media (max-width: 1000px) {
-  html, body { height:auto; overflow:auto; }
-  body { display:block; }
-  header { gap:10px; }
-  .spacer { display:none; }
-  main { display:flex; flex-direction:column; padding:10px 12px 18px; gap:14px; }
-  .panel { min-height:340px; }
-  .trees { flex:none; height:300px; }
-  #bench { flex:none; height:230px; }
-  .book { min-height:380px; }
-  #feed { min-height:200px; }
-}
-@media (max-width: 600px) {
-  .title h1 { font-size:17px; }
-  .stats { width:100%; } .stat { flex:1; min-width:0; }
-  form#manual { width:100%; flex-wrap:wrap; } form#manual input, form#manual select { flex:1; min-width:70px; width:auto; }
-  .trees { flex-direction:column; height:560px; }
-  .trees.idmode { height:300px; }
-  .tv { flex:1; }
-  #flash { font-size:20px; }
-  .panel { box-shadow:4px 4px 0 #111; }
-}
-
-/* ===== explainer additions ===== */
-.ticker { border:3px solid #111; box-shadow:4px 4px 0 #111; padding:4px 12px; background:#fff; }
-.ticker small { display:block; font-size:11px; font-weight:700; text-transform:uppercase; color:#555; }
-.ticker .tk { font-size:20px; font-weight:900; }
-.ticker .tk span { font-family:Consolas,monospace; }
-.how { font-size:11px; color:#444; margin:1px 0 4px; line-height:1.25; }
-.rot { margin-bottom:6px; padding:6px 10px; font-size:13px; font-weight:800; border:3px solid #111; min-height:34px; display:flex; align-items:center; }
-.rot.idle { background:#fff; color:#777; font-weight:600; border-style:dashed; border-width:2px; }
-.rot.active { background:#111; color:#fff; }
-.sidelabel { font-size:11px; font-weight:900; text-transform:uppercase; padding:2px 8px; margin-top:2px; font-family:"Segoe UI",Arial,sans-serif; }
-.sidelabel.s { color:#dc2626; } .sidelabel.b { color:#16a34a; }
-.row.sell .bar { background:#dc2626; } .row.buy .bar { background:#16a34a; }
-.row.sell span:nth-child(2) { color:#dc2626; } .row.buy span:nth-child(2) { color:#16a34a; }
-.row.sell span:first-of-type, .row.buy span:first-of-type { font-weight:700; }
-#tip { position:fixed; z-index:50; background:#111; color:#fff; padding:6px 10px; font-size:12px; border:2px solid #111; max-width:280px; pointer-events:none; display:none; }
-#help { position:fixed; inset:0; background:rgba(255,255,255,.96); z-index:60; display:none; align-items:center; justify-content:center; padding:16px; overflow:auto; }
-#help.show { display:flex; }
-#help .card { background:#fff; border:4px solid #111; box-shadow:10px 10px 0 #111; max-width:680px; padding:18px 22px; }
-#help h3 { margin:0 0 10px; font-size:22px; text-transform:uppercase; }
-#help li { margin:7px 0; font-size:15px; line-height:1.35; }
-#helpBtn { width:36px; padding:6px 0; background:#fff; color:#111; font-size:18px; }
-
-header { display:grid; grid-template-columns:1fr auto; gap:10px 16px; align-items:center; padding:6px 14px; }
-.hl { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; min-width:0; }
-.hl .spacer { display:none; }
-main { grid-template-rows: 1.35fr 1fr; }
-.title small { display:block; }
-@media (max-width: 1000px) { header { display:block; } .hl { margin-bottom:8px; } .side { flex:none; } main { grid-template-rows:none; } }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AVL Order Matching Engine</title>
+  <link rel="stylesheet" href="index.css">
 </head>
-<body>
+<body data-page="trees">
 
-<header><div class="hl">
-  <div class="title">
-    <h1>AVL Order Matching Engine</h1>
-    <small>Data Structures &amp; Algorithms &middot; International Islamic University Islamabad &middot; Amber Shazad &amp; Fatima Saher</small>
-  </div>
-  <div class="ticker"><small>Trading: IIUI Corp (IIUI) shares</small><div class="tk">IIUI Corp shares &nbsp;<span id="tkPrice">Rs -</span></div></div>
-  <div class="stats">
-    <div class="stat"><b id="stOrders">0</b><span>Orders</span></div>
-    <div class="stat"><b id="stTrades">0</b><span>Trades</span></div>
-    <div class="stat"><b id="stLast">-</b><span>Last price</span></div>
-  </div>
-  <div class="spacer"></div>
-  <form id="manual">
-    <input name="name" placeholder="Name" value="Demo" maxlength="16">
-    <select name="side"><option>BUY</option><option>SELL</option></select>
-    <input name="price" type="number" min="1" placeholder="Price" value="100">
-    <input name="qty" type="number" min="1" placeholder="Qty" value="5">
-    <button type="submit" class="buy">Place</button>
-  </form>
-  <button id="helpBtn" type="button" title="How does this work?">?</button>
-  <button id="botBtn" class="on" type="button">BOTS ON</button>
-  <span class="dot" id="dot" title="connection"></span>
-  <div id="msg"></div></div>
-  <div class="qrbox"><div id="qr"></div><div><div style="font-size:10px;color:var(--muted)">SCAN TO TRADE</div><div id="phoneUrl" class="mono"></div></div></div>
-  </header>
+<!-- ===== dark icon rail ===== -->
+<aside class="rail">
+  <div class="logo" title="AVL Exchange">&#9889;</div>
+  <nav>
+    <a href="#trees"><i>&#9672;</i>Trees</a>
+    <a href="#book"><i>&#9776;</i>Book</a>
+    <a href="#performance"><i>&#9650;</i>Speed</a>
+    <a href="#help"><i>?</i>Help</a>
+  </nav>
+</aside>
 
-<main>
-  <!-- Panel 1: trees -->
-  <section class="panel">
-    <h2>Live AVL Trees
-      <span class="tabs"><button id="tabBS" class="active">Buy / Sell</button><button id="tabID">Order ID</button></span>
-    </h2>
-    <div id="rot" class="rot idle">Rotation banner: it lights up when a tree rebalances itself.</div>
-    <div class="trees" id="trees">
-      <div class="tv first">
-        <div class="name" id="nameA" style="color:var(--green)">BUY TREE</div>
-        <div class="how" id="howA">How to read: Left = better (higher price, then earlier). BEST = next to be matched.</div>
-        <div class="box"><canvas id="cvA"></canvas></div>
-        <div class="info" id="infoA"></div>
-      </div>
-      <div class="tv second">
-        <div class="name" style="color:var(--red)">SELL TREE</div>
-        <div class="how">How to read: Left = better (lower price, then earlier). BEST = next to be matched.</div>
-        <div class="box"><canvas id="cvB"></canvas></div>
-        <div class="info" id="infoB"></div>
-      </div>
-      
+<!-- ===== lavender panel: place orders and see the market ===== -->
+<aside class="panel">
+  <div class="brand">AVL Exchange</div>
+  <section>
+    <h2>Place an order</h2>
+    <form id="orderForm">
+      <label class="wide">Name <input name="name" value="Ali" maxlength="16"></label>
+      <label>Price (Rs) <input name="price" type="number" min="1" value="100"></label>
+      <label>Shares <input name="qty" type="number" min="1" value="5"></label>
+      <button type="submit" value="BUY" class="buy">Buy</button>
+      <button type="submit" value="SELL" class="sell">Sell</button>
+    </form>
+    <form id="cancelForm">
+      <label>Order # <input name="orderId" type="number" min="1"></label>
+      <button type="submit">Cancel order</button>
+    </form>
+    <div id="msg"></div>
+  </section>
+
+  <section>
+    <h2>Market &middot; NovaTech</h2>
+    <div class="metrics">
+      <div><span>Last price</span><b id="tkPrice">Rs -</b></div>
+      <div><span>Waiting orders</span><b id="stWaiting">0</b></div>
     </div>
+    <div class="coverage"><span id="buyShare">Buy 0 shares</span><span id="sellShare">Sell 0 shares</span></div>
+    <div class="depth"><i id="depthBuy"></i><i id="depthSell"></i></div>
   </section>
 
-  <!-- Panel 2: order book -->
-  <section class="panel">
-    <h2>Order Book &mdash; IIUI shares</h2>
-    <div class="book">
-      <div class="bookhead"><span>Price (Rs)</span><span>Shares</span><span># Orders</span></div>
-      <div class="sidelabel s">Sellers (asking)</div>
-      <div class="side asks" id="asks"></div>
-      <div class="spread" id="spread">Spread: -</div>
-      <div class="sidelabel b">Buyers (bidding)</div>
-      <div class="side bids" id="bids"></div>
-    </div>
-  </section>
-
-  <!-- Panel 3: performance -->
-  <section class="panel">
-    <h2>Performance: AVL vs Linked List <span style="margin-left:auto;font-size:10px">log scale</span></h2>
-    <canvas id="bench"></canvas>
-    <table class="cx mono">
-      <tr><th>Operation</th><th>Insert</th><th>Best price</th><th>Match / remove</th><th>Cancel</th></tr>
-      <tr><td>AVL trees</td><td class="g">O(log n)</td><td class="g">O(log n)</td><td class="g">O(log n)</td><td class="g">O(log n)</td></tr>
-      <tr><td>Sorted list</td><td class="r">O(n)</td><td>O(1)*</td><td class="r">O(n)</td><td class="r">O(n)</td></tr>
-    </table>
-  </section>
-
-  <!-- Panel 4: trade feed -->
-  <section class="panel">
-    <h2>Trade Feed <span style="margin-left:auto;font-size:10px">last 50 trades</span></h2>
+  <section class="trades">
+    <h2>Recent trades</h2>
     <canvas id="spark"></canvas>
     <div id="feed"></div>
   </section>
-</main>
+</aside>
 
-<div id="help"><div class="card"><h3>How this works</h3><ol><li>This is a mini stock exchange where people trade shares of one made-up company, <b>IIUI Corp (IIUI)</b>.</li><li>A <b>BUY</b> order means &ldquo;I will pay up to Rs X per share&rdquo;. A <b>SELL</b> order means &ldquo;I will sell for at least Rs X&rdquo;.</li><li>When a buyer&rsquo;s price is at least a seller&rsquo;s price, they trade, at the price of the order that was already waiting.</li><li>Best price goes first. At the same price, whoever arrived first goes first. If an order is bigger than what is available, it keeps matching the next best orders; any rest waits in the book.</li><li>The waiting orders are kept in <b>AVL trees</b>: one for buyers, one for sellers, one to find an order by its number. The leftmost node is always the best one.</li><li>An AVL tree <b>rotates</b> its nodes to stay balanced and never lopsided. That keeps every insert, match and cancel at about log&#8322;(n) steps, even with 100,000 orders.</li><li>Try it: scan the QR code, place an order on your phone, and watch it appear in the tree and the order book. Hover a node to see who it is.</li></ol><button id="helpClose" type="button" style="margin-top:8px">Got it</button></div></div>
+<!-- ===== middle: top bar + the chosen page ===== -->
+<div class="center">
+  <header>
+    <div>
+      <h1 id="pageTitle">Live Trees</h1>
+      <small id="pageSub"></small>
+    </div>
+    <div class="actions">
+      <span class="status"><span class="dot" id="dot"></span> connection</span>
+      <button id="joinBtn" type="button" class="dark">Join (QR)</button>
+      <button id="botBtn" type="button">Bots: OFF</button>
+      <button id="resetBtn" type="button">Reset</button>
+    </div>
+  </header>
+
+  <!-- page: live trees -->
+  <main class="page" id="page-trees">
+    <div class="toolbar">
+      <span class="tabs"><button id="tabBS" class="active">Buy / Sell</button><button id="tabID">Order ID</button></span>
+      <div id="rot" class="rot idle">Place an order. Rotations are explained here.</div>
+    </div>
+    <div class="trees" id="treeArea">
+      <div class="tv">
+        <div class="name"><span class="tag buy" id="nameA">Buy tree</span> <span class="info" id="infoA"></span></div>
+        <div class="how" id="howA">Left = better (higher price, then earlier). BEST = next to be matched.</div>
+        <div class="box"><svg id="cvA"></svg></div>
+      </div>
+      <div class="tv second">
+        <div class="name"><span class="tag sell">Sell tree</span> <span class="info" id="infoB"></span></div>
+        <div class="how">Left = better (lower price, then earlier). BEST = next to be matched.</div>
+        <div class="box"><svg id="cvB"></svg></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- page: order book -->
+  <main class="page" id="page-book">
+    <div class="card book">
+      <div class="bookhead"><span>Price (Rs)</span><span>Shares</span><span># Orders</span></div>
+      <div class="sidelabel sell">Sellers (asking)</div>
+      <div class="side asks" id="asks"></div>
+      <div class="spread" id="spread">Spread: -</div>
+      <div class="sidelabel buy">Buyers (bidding)</div>
+      <div class="side" id="bids"></div>
+    </div>
+  </main>
+
+  <!-- page: performance -->
+  <main class="page" id="page-performance">
+    <div class="card">
+      <h2>AVL trees vs linked list (log scale)</h2>
+      <div class="legend"><i class="avl"></i> AVL trees <i class="list"></i> Linked list</div>
+      <div id="bench"></div>
+      <table>
+        <tr><th>Operation</th><th>Insert</th><th>Best price</th><th>Match / remove</th><th>Cancel</th></tr>
+        <tr><td>AVL trees</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td><td>O(log n)</td></tr>
+        <tr><td>Sorted list</td><td class="slow">O(n)</td><td>O(1)*</td><td class="slow">O(n)</td><td class="slow">O(n)</td></tr>
+      </table>
+    </div>
+  </main>
+
+  <!-- page: how it works -->
+  <main class="page" id="page-help">
+    <div class="card">
+      <ol>
+        <li>This is a mini stock exchange where people trade shares of one made-up company, <b>NovaTech (NOVA)</b>.</li>
+        <li>A <b>BUY</b> order means &ldquo;I will pay up to Rs X per share&rdquo;. A <b>SELL</b> order means &ldquo;I will sell for at least Rs X&rdquo;.</li>
+        <li>When a buyer&rsquo;s price is at least a seller&rsquo;s price, they trade, at the price of the order that was already waiting.</li>
+        <li>Best price goes first. At the same price, whoever arrived first goes first. A big order keeps matching the next best orders; any rest waits in the book.</li>
+        <li>Waiting orders are kept in <b>AVL trees</b>: one for buyers, one for sellers, one to find an order by its number. The leftmost node is always the best one.</li>
+        <li>An AVL tree <b>rotates</b> its nodes to stay balanced. That keeps every insert, match and cancel at about log&#8322;(n) steps, even with 100,000 orders.</li>
+        <li>Try it: place an order in the right panel, or scan the QR code, and watch the Live Trees page. Hover a node to see who it is.</li>
+      </ol>
+    </div>
+  </main>
+</div>
+
+<!-- floating card with the QR code -->
+<div id="joinCard">
+  <button id="joinClose" type="button" title="close">&#10005;</button>
+  <div class="art"><div id="qr"></div></div>
+  <h2>Join from your phone</h2>
+  <p>Scan the code and trade against the whole class.</p>
+  <div id="phoneUrl"></div>
+  <div class="team">Amber Shazad &amp; Fatima Saher &middot; DSA &middot; IIU Islamabad</div>
+</div>
+
+<!-- tooltip shown when the mouse is over a tree node -->
 <div id="tip"></div>
+
 <script src="qrcode.min.js"></script>
-<script>window.QRCode || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script>');</script>
-<script>
-var GREEN = '#111111', RED = '#8a8a8a', BG = '#ffffff';
-var ANIM_MS = 500;
-
-function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-
-/* ======================= tree helpers ======================= */
-// In-order walk: x = position in sorted order, d = depth.
-function flatten(root) {
-  var list = [], counter = 0;
-  function walk(n, depth, parentId) {
-    if (!n) return;
-    walk(n.l, depth + 1, n.id);
-    list.push({ n: n, x: counter++, d: depth, parent: parentId });
-    walk(n.r, depth + 1, n.id);
-  }
-  walk(root, 0, 0);
-  return list;
-}
-function countNodes(t) { return t ? 1 + countNodes(t.l) + countNodes(t.r) : 0; }
-
-/* ======================= animated tree view ======================= */
-function TreeView(canvas, color, infoEl) {
-  this.cv = canvas; this.ctx = canvas.getContext('2d'); this.color = color; this.infoEl = infoEl;
-  this.nodes = {};      // order id -> node being drawn
-  this.start = 0;       // when the current animation began
-  this.r = 18;
-  this.lastTree = null; this.byId = false; this.showBest = true;
-  this.W = 0; this.H = 0; this.pos = {}; this.nw = 60; this.nh = 40;
-}
-TreeView.prototype.resize = function () {
-  var dpr = window.devicePixelRatio || 1;
-  this.W = this.cv.clientWidth; this.H = this.cv.clientHeight;
-  this.cv.width = Math.max(1, this.W * dpr); this.cv.height = Math.max(1, this.H * dpr);
-  this.dpr = dpr;
-  this.update(this.lastTree, this.byId, true);
-};
-TreeView.prototype.progress = function (now) {
-  var t = (now - this.start) / ANIM_MS;
-  t = t < 0 ? 0 : t > 1 ? 1 : t;
-  return t * (2 - t);   // ease-out
-};
-// Give the view a new tree; every node slides from where it is now to its new spot.
-TreeView.prototype.update = function (tree, byId, instant) {
-  this.lastTree = tree; this.byId = byId;
-  var now = performance.now(), t = this.progress(now), id, nd;
-
-  // freeze the current (mid-animation) state as the starting point
-  for (id in this.nodes) {
-    nd = this.nodes[id];
-    nd.fx += (nd.tx - nd.fx) * t; nd.fy += (nd.ty - nd.fy) * t;
-    nd.a0 += (nd.a1 - nd.a0) * t; nd.s0 += (1 - nd.s0) * t;
-    nd.a1 = 0;     // assume it is gone until we see it again below
-  }
-
-  var list = flatten(tree), n = list.length, maxD = 0, i;
-  for (i = 0; i < n; i++) if (list[i].d > maxD) maxD = list[i].d;
-  // Nodes on the same level are at least 2 positions apart, so a node may be about 2 steps wide.
-  var xs0 = (this.W - 8) / Math.max(n, 1);
-  this.nw = Math.max(14, Math.min(112, xs0 * 1.9));
-  var padX = Math.max(4, this.nw / 2 + 3 - xs0 / 2);
-  var xStep = (this.W - 2 * padX) / Math.max(n, 1);
-  var padTop = 40, padBot = 30;
-  var yStep = Math.min(84, (this.H - padTop - padBot) / Math.max(maxD, 1));
-  this.nh = Math.max(16, Math.min(52, yStep * 0.8));
-
-  var leftmost = tree; while (leftmost && leftmost.l) leftmost = leftmost.l;
-
-  for (i = 0; i < n; i++) {
-    var e = list[i], o = e.n;
-    var tx = padX + (e.x + 0.5) * xStep, ty = padTop + e.d * yStep;
-    nd = this.nodes[o.id];
-    if (!nd) nd = this.nodes[o.id] = { fx: tx, fy: ty, a0: 0, s0: 0.2 };   // new node pops in
-    nd.tx = tx; nd.ty = ty; nd.a1 = 1;
-    nd.p = o.p; nd.q = o.q; nd.name = o.n; nd.side = o.s; nd.id = o.id; nd.parent = e.parent;
-    nd.best = !byId && this.showBest && leftmost && o.id === leftmost.id;
-  }
-  if (instant) {   // used on resize: no animation
-    for (id in this.nodes) { nd = this.nodes[id]; nd.fx = nd.tx; nd.fy = nd.ty; nd.a0 = nd.a1; nd.s0 = 1; }
-    this.start = now - ANIM_MS;
-  } else this.start = now;
-
-  var ht = tree ? tree.h : 0;
-  this.infoEl.textContent = 'nodes: ' + n + ' | height: ' + ht + ' | log2(N): ' + (n ? Math.log2(n).toFixed(1) : '0');
-};
-
-function pillPath(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.arc(x + w - r, y + r, r, -1.5708, 0);
-  ctx.lineTo(x + w, y + h - r); ctx.arc(x + w - r, y + h - r, r, 0, 1.5708);
-  ctx.lineTo(x + r, y + h); ctx.arc(x + r, y + h - r, r, 1.5708, 3.1416);
-  ctx.lineTo(x, y + r); ctx.arc(x + r, y + r, r, 3.1416, 4.7124);
-  ctx.closePath();
-}
-function fitText(ctx, s, maxW) {
-  s = String(s);
-  if (ctx.measureText(s).width <= maxW) return s;
-  while (s.length > 1 && ctx.measureText(s + '..').width > maxW) s = s.slice(0, -1);
-  return s + '..';
-}
-
-TreeView.prototype.draw = function (now) {
-  var ctx = this.ctx, t = this.progress(now), id, nd, p;
-  ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-  ctx.clearRect(0, 0, this.W, this.H);
-
-  var cur = {};
-  for (id in this.nodes) {
-    nd = this.nodes[id];
-    cur[id] = { x: nd.fx + (nd.tx - nd.fx) * t, y: nd.fy + (nd.ty - nd.fy) * t,
-                a: nd.a0 + (nd.a1 - nd.a0) * t, s: nd.s0 + (1 - nd.s0) * t, nd: nd };
-  }
-  if (t >= 1) { for (id in this.nodes) if (this.nodes[id].a1 === 0) delete this.nodes[id]; }
-
-  if (!this.lastTree) {
-    ctx.fillStyle = '#8a8a8a'; ctx.font = '13px Consolas, monospace'; ctx.textAlign = 'center';
-    ctx.fillText('(empty tree)', this.W / 2, this.H / 2);
-  }
-
-  // edges (only between nodes that are still in the tree)
-  ctx.lineWidth = 2;
-  for (id in cur) {
-    var c = cur[id]; nd = c.nd;
-    if (nd.a1 !== 1 || !nd.parent || !cur[nd.parent]) continue;
-    p = cur[nd.parent];
-    ctx.strokeStyle = 'rgba(60,60,60,' + (0.6 * Math.min(c.a, p.a)) + ')';
-    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(c.x, c.y); ctx.stroke();
-  }
-
-  this.pos = {};
-  var badges = [];
-  for (id in cur) {
-    var k = cur[id]; nd = k.nd;
-    var col = this.byId ? (nd.side === 'B' ? GREEN : RED) : this.color;
-    var w = this.nw * k.s, hh = this.nh * k.s;
-    this.pos[id] = { x: k.x, y: k.y, w: w, h: hh, nd: nd };
-    ctx.globalAlpha = Math.max(0, Math.min(1, k.a));
-    pillPath(ctx, k.x - w / 2, k.y - hh / 2, w, hh, Math.min(10, hh / 3));
-    ctx.fillStyle = BG; ctx.fill();
-    ctx.lineWidth = nd.best ? 4 : 2.5; ctx.strokeStyle = col; ctx.stroke();
-    if (nd.best) { pillPath(ctx, k.x - w / 2 - 4, k.y - hh / 2 - 4, w + 8, hh + 8, Math.min(12, hh / 3 + 3)); ctx.lineWidth = 2; ctx.stroke(); }
-
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var f = Math.max(8, Math.min(13, hh * 0.24));
-    if (w >= 60 && hh >= 38) {           // full pill: name / price / shares
-      var l1 = this.byId ? '#' + nd.id : nd.name;
-      var l3 = this.byId ? nd.name : 'x' + nd.q + (w >= 84 ? ' shares' : '');
-      ctx.font = f + 'px Consolas, monospace'; ctx.fillStyle = '#444';
-      ctx.fillText(fitText(ctx, l1, w - 10), k.x, k.y - hh * 0.28);
-      ctx.font = 'bold ' + (f + 3) + 'px Consolas, monospace'; ctx.fillStyle = '#111';
-      ctx.fillText('Rs ' + nd.p, k.x, k.y);
-      ctx.font = f + 'px Consolas, monospace'; ctx.fillStyle = '#444';
-      ctx.fillText(fitText(ctx, l3, w - 10), k.x, k.y + hh * 0.28);
-    } else if (w >= 26 && hh >= 16) {    // small pill: just the price (or #id)
-      ctx.font = 'bold ' + Math.max(8, Math.min(12, hh * 0.5)) + 'px Consolas, monospace'; ctx.fillStyle = '#111';
-      ctx.fillText(fitText(ctx, this.byId ? '#' + nd.id : nd.p, w - 4), k.x, k.y);
-    }
-    if (nd.best && nd.a1 === 1) badges.push(k);
-    ctx.globalAlpha = 1;
-  }
-  // BEST badges are drawn last so no node covers them
-  for (var b = 0; b < badges.length; b++) {
-    var bk = badges[b], bw = this.nw * bk.s, bh = this.nh * bk.s;
-    ctx.fillStyle = '#fff'; ctx.fillRect(bk.x - bw / 2, bk.y - bh / 2 - 15, 36, 14);
-    ctx.strokeStyle = this.color; ctx.lineWidth = 2; ctx.strokeRect(bk.x - bw / 2, bk.y - bh / 2 - 15, 36, 14);
-    ctx.fillStyle = '#111'; ctx.font = 'bold 10px Consolas, monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText('BEST', bk.x - bw / 2 + 4, bk.y - bh / 2 - 8);
-  }
-};
-
-// Which node is under the mouse? (used for the tooltip)
-TreeView.prototype.hit = function (mx, my) {
-  for (var id in this.pos) {
-    var q = this.pos[id];
-    if (q.nd.a1 === 1 && Math.abs(mx - q.x) <= q.w / 2 && Math.abs(my - q.y) <= q.h / 2) return q.nd;
-  }
-  return null;
-};
-
-var viewA = new TreeView(document.getElementById('cvA'), GREEN, document.getElementById('infoA'));
-var viewB = new TreeView(document.getElementById('cvB'), RED, document.getElementById('infoB'));
-var idMode = false, last = null;
-
-function resizeAll() { viewA.resize(); viewB.resize(); drawBench(); drawSpark(); }
-window.addEventListener('resize', resizeAll);
-
-function ordinal(n) {
-  var m = n % 100, d = n % 10;
-  return n + ((m >= 11 && m <= 13) ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th');
-}
-function attachTip(view) {
-  var tip = document.getElementById('tip');
-  function show(e) {
-    var r = view.cv.getBoundingClientRect(), nd = view.hit(e.clientX - r.left, e.clientY - r.top);
-    if (!nd) { tip.style.display = 'none'; return; }
-    tip.textContent = 'Order #' + nd.id + ' \u00B7 ' + nd.name + ' wants to ' + (nd.side === 'B' ? 'BUY' : 'SELL') + ' ' + nd.q +
-                      ' shares at Rs ' + nd.p + ' \u00B7 arrived ' + ordinal(nd.id);
-    tip.style.display = 'block';
-    tip.style.left = Math.min(e.clientX + 14, window.innerWidth - 290) + 'px';
-    tip.style.top = (e.clientY + 14) + 'px';
-  }
-  view.cv.addEventListener('mousemove', show);
-  view.cv.addEventListener('click', show);
-  view.cv.addEventListener('mouseleave', function () { tip.style.display = 'none'; });
-}
-attachTip(viewA); attachTip(viewB);
-
-var help = document.getElementById('help');
-document.getElementById('helpBtn').onclick = function () { help.classList.add('show'); };
-document.getElementById('helpClose').onclick = function () { help.classList.remove('show'); };
-help.onclick = function (e) { if (e.target === help) help.classList.remove('show'); };
-document.addEventListener('keydown', function (e) { if (e.key === 'Escape') help.classList.remove('show'); });
-
-function renderTrees() {
-  if (!last) return;
-  if (idMode) { viewA.update(last.ids, true); }
-  else { viewA.update(last.buy, false); viewB.update(last.sell, false); }
-}
-function setMode(isId) {
-  idMode = isId;
-  document.getElementById('trees').classList.toggle('idmode', isId);
-  document.getElementById('tabBS').classList.toggle('active', !isId);
-  document.getElementById('tabID').classList.toggle('active', isId);
-  var nameA = document.getElementById('nameA');
-  nameA.textContent = isId ? 'ORDER ID TREE (key = order number)' : 'BUY TREE';
-  document.getElementById('howA').textContent = isId ? 'How to read: Left = smaller order number (older). This tree finds any order fast, so it can be cancelled.' : 'How to read: Left = better (higher price, then earlier). BEST = next to be matched.';
-  nameA.style.color = isId ? '#111' : GREEN;
-  viewA.nodes = {}; viewB.nodes = {};
-  viewA.color = GREEN;
-  setTimeout(function () { resizeAll(); renderTrees(); }, 0);
-}
-document.getElementById('tabBS').onclick = function () { setMode(false); };
-document.getElementById('tabID').onclick = function () { setMode(true); };
-
-function frame(now) {
-  viewA.draw(now);
-  if (!idMode) viewB.draw(now);
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-
-/* ======================= rotation banner ======================= */
-var ROT_TEXT = { LL: 'tree was left-heavy', RR: 'tree was right-heavy',
-                 LR: 'left side leaned right (double rotation)', RL: 'right side leaned left (double rotation)' };
-var IDLE_TEXT = 'Rotation banner: it lights up when a tree rebalances itself.';
-var flashQueue = [], flashing = false;
-function queueFlash(list) {
-  var seen = {};
-  list.forEach(function (s) { if (!seen[s] && flashQueue.length < 4) { seen[s] = 1; flashQueue.push(s); } });
-  if (!flashing) nextFlash();
-}
-function nextFlash() {
-  var el = document.getElementById('rot');
-  if (flashQueue.length === 0) { flashing = false; el.className = 'rot idle'; el.textContent = IDLE_TEXT; return; }
-  flashing = true;
-  var s = flashQueue.shift(), kind = s.slice(0, 2);
-  el.className = 'rot active';
-  el.textContent = s + (s.indexOf('#') >= 0 ? ' (Order ID tree)' : '') + ' \u2014 ' + (ROT_TEXT[kind] || 'unbalanced') + ', rebalanced to stay short';
-  setTimeout(nextFlash, 1500);
-}
-
-/* ======================= order book ======================= */
-var prevBook = {};
-// Walk a tree in order and group the orders by price. Returns [{p, q, n}] in tree order.
-function levels(root) {
-  var out = [];
-  flatten(root).forEach(function (e) {
-    var o = e.n, lastLvl = out[out.length - 1];
-    if (lastLvl && lastLvl.p === o.p) { lastLvl.q += o.q; lastLvl.n++; }
-    else out.push({ p: o.p, q: o.q, n: 1 });
-  });
-  return out;
-}
-function rowHtml(cls, lv, max, key, flashSet) {
-  var pct = Math.round(100 * lv.q / max);
-  return '<div class="row ' + cls + (flashSet[key] ? ' flash' : '') + '"><span class="bar" style="--w:' + pct + '%"></span>' +
-         '<span>' + lv.p + '</span><span>' + lv.q + '</span><span>' + lv.n + '</span></div>';
-}
-function renderBook() {
-  var sells = levels(last.sell);           // lowest price first
-  var buys = levels(last.buy);             // highest price first
-  sells = sells.slice(0, 8); buys = buys.slice(0, 8);
-  var max = 1; sells.concat(buys).forEach(function (l) { if (l.q > max) max = l.q; });
-  var changed = {}, now = {};
-  sells.forEach(function (l) { var k = 'S' + l.p, v = l.q + '/' + l.n; now[k] = v; if (prevBook[k] !== v) changed[k] = 1; });
-  buys.forEach(function (l) { var k = 'B' + l.p, v = l.q + '/' + l.n; now[k] = v; if (prevBook[k] !== v) changed[k] = 1; });
-  prevBook = now;
-
-  var ask = '', bid = '';
-  for (var i = sells.length - 1; i >= 0; i--) ask += rowHtml('sell', sells[i], max, 'S' + sells[i].p, changed);   // highest on top
-  buys.forEach(function (l) { bid += rowHtml('buy', l, max, 'B' + l.p, changed); });
-  document.getElementById('asks').innerHTML = ask || '<div class="empty">no sell orders</div>';
-  document.getElementById('bids').innerHTML = bid || '<div class="empty">no buy orders</div>';
-  var sp = document.getElementById('spread');
-  if (sells.length && buys.length) sp.textContent = 'Spread: Rs ' + (sells[0].p - buys[0].p);
-  else sp.textContent = 'Spread: -';
-}
-
-/* ======================= trades, stats, sparkline ======================= */
-var tradeCount = 0, orderCount = 0, prices = [];
-function addTrades(trades) {
-  var feed = document.getElementById('feed');
-  var time = new Date().toTimeString().slice(0, 8);
-  trades.forEach(function (t) {
-    tradeCount++; prices.push(t.price);
-    if (prices.length > 50) prices.shift();
-    var d = document.createElement('div');
-    d.className = 'new';
-    d.innerHTML = '<span class="t">' + time + '</span>  ' + esc(t.buyer) + ' bought ' + t.qty + ' IIUI shares from ' + esc(t.seller) + ' @ Rs ' + t.price;
-    feed.insertBefore(d, feed.firstChild);
-  });
-  while (feed.children.length > 50) feed.removeChild(feed.lastChild);
-  document.getElementById('stTrades').textContent = tradeCount;
-  if (prices.length) { document.getElementById('stLast').textContent = 'Rs ' + prices[prices.length - 1]; document.getElementById('tkPrice').textContent = 'Rs ' + prices[prices.length - 1]; }
-  drawSpark();
-}
-function drawSpark() {
-  var cv = document.getElementById('spark'), dpr = window.devicePixelRatio || 1;
-  var W = cv.clientWidth, H = cv.clientHeight;
-  cv.width = W * dpr; cv.height = H * dpr;
-  var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (prices.length < 2) { ctx.fillStyle = '#8a8a8a'; ctx.font = '11px sans-serif'; ctx.fillText('waiting for trades...', 6, H / 2 + 4); return; }
-  var lo = Math.min.apply(null, prices), hi = Math.max.apply(null, prices);
-  if (hi === lo) { hi++; lo--; }
-  ctx.strokeStyle = '#111'; ctx.lineWidth = 1.6; ctx.beginPath();
-  prices.forEach(function (v, i) {
-    var x = 4 + i * (W - 8) / (prices.length - 1), y = H - 4 - (v - lo) / (hi - lo) * (H - 8);
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  });
-  ctx.stroke();
-  ctx.fillStyle = '#6b6558'; ctx.font = '10px Consolas, monospace';
-  ctx.fillText(hi, 2, 10); ctx.fillText(lo, 2, H - 2);
-}
-
-/* ======================= benchmark chart ======================= */
-var benchData = null;
-function fmtMs(v) { return v >= 1000 ? (v / 1000).toFixed(2) + ' s' : v.toFixed(1) + ' ms'; }
-function drawBench() {
-  var cv = document.getElementById('bench'), dpr = window.devicePixelRatio || 1;
-  var W = cv.clientWidth, H = cv.clientHeight;
-  cv.width = W * dpr; cv.height = H * dpr;
-  var ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (!benchData) { ctx.fillStyle = '#6b6558'; ctx.font = '12px sans-serif'; ctx.fillText('loading bench.json ...', 10, 20); return; }
-
-  var maxV = 1; benchData.forEach(function (d) { maxV = Math.max(maxV, d.avl, d.list); });
-  var maxLog = Math.ceil(Math.log10(maxV));
-  var top = 30, bottom = H - 22, left = 34, right = W - 8;
-  var plotH = bottom - top;
-  function barH(v) { return plotH * Math.log10(Math.max(v, 1)) / maxLog; }
-
-  // gridlines at 1, 10, 100 ... ms
-  ctx.font = '10px Consolas, monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  for (var e = 0; e <= maxLog; e++) {
-    var y = bottom - plotH * e / maxLog;
-    ctx.strokeStyle = '#d9d0b8'; ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
-    ctx.fillStyle = '#6b6558'; ctx.fillText(e === 0 ? '1ms' : '10^' + e, left - 4, y);
-  }
-  var groupW = (right - left) / benchData.length, bw = Math.min(46, groupW * 0.3);
-  benchData.forEach(function (d, i) {
-    var cx = left + groupW * (i + 0.5);
-    [[d.avl, GREEN, -bw - 2], [d.list, RED, 2]].forEach(function (b) {
-      var h = Math.max(2, barH(b[0]));
-      ctx.fillStyle = b[1]; ctx.fillRect(cx + b[2], bottom - h, bw, h);
-      ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = '10px Consolas, monospace';
-      ctx.fillText(fmtMs(b[0]), cx + b[2] + bw / 2, bottom - h - 2);
-    });
-    ctx.fillStyle = '#111'; ctx.font = 'bold 12px sans-serif'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText(Math.round(d.list / d.avl) + 'x faster', cx, 14);
-    ctx.fillStyle = '#555'; ctx.font = '11px sans-serif'; ctx.fillText((d.n / 1000) + 'k orders', cx, H - 6);
-  });
-  ctx.fillStyle = GREEN; ctx.fillRect(left + 4, 20, 8, 8);
-  ctx.fillStyle = '#555'; ctx.textAlign = 'left'; ctx.font = '10px sans-serif'; ctx.fillText('AVL', left + 15, 28);
-  ctx.fillStyle = RED; ctx.fillRect(left + 46, 20, 8, 8); ctx.fillStyle = '#555'; ctx.fillText('Linked list', left + 57, 28);
-}
-fetch('bench.json').then(function (r) { return r.json(); }).then(function (d) { benchData = d; drawBench(); }).catch(function () {});
-
-/* ======================= websocket ======================= */
-var ws, botsOn = true;
-function connect() {
-  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-  ws.onopen = function () { document.getElementById('dot').classList.add('ok'); ws.send(JSON.stringify({ type: 'hello' })); };
-  ws.onclose = function () { document.getElementById('dot').classList.remove('ok'); setTimeout(connect, 2000); };
-  ws.onmessage = function (ev) {
-    var m = JSON.parse(ev.data);
-    if (m.type === 'error') { showMsg(m.msg); return; }
-    if (m.type === 'ack') { showMsg(m.trades.length ? 'Order #' + m.id + ' matched: ' + m.trades.length + ' trade(s)' : 'Order #' + m.id + ' placed', true); return; }
-    if (m.type === 'cancelAck') return;
-    if (m.type !== 'update') return;
-    last = m;
-    botsOn = m.botsOn;
-    var b = document.getElementById('botBtn');
-    b.textContent = botsOn ? 'BOTS ON' : 'BOTS OFF'; b.className = botsOn ? 'on' : 'off';
-    if (m.event && m.event.type === 'order') { orderCount = Math.max(orderCount, m.event.id); document.getElementById('stOrders').textContent = orderCount; }
-    if (m.event && m.event.type === 'error') showMsg(m.event.msg);
-    renderTrees(); renderBook();
-    if (m.trades && m.trades.length) addTrades(m.trades);
-    if (m.rotations && m.rotations.length) queueFlash(m.rotations);
-  };
-}
-function showMsg(t, ok) { var el = document.getElementById('msg'); el.textContent = t; el.className = ok ? 'ok' : ''; setTimeout(function () { el.textContent = ''; }, 3500); }
-connect();
-
-document.getElementById('botBtn').onclick = function () { ws.send(JSON.stringify({ type: 'bots', on: !botsOn })); };
-document.getElementById('manual').onsubmit = function (e) {
-  e.preventDefault();
-  var f = e.target;
-  ws.send(JSON.stringify({ type: 'order', side: f.side.value, price: Number(f.price.value), qty: Number(f.qty.value), name: f.name.value }));
-};
-
-/* ======================= QR code + phone url ======================= */
-fetch('info').then(function (r) { return r.json(); }).then(function (info) {
-  var url = info.phoneUrl;
-  if (/^(localhost|127\.)/.test(location.hostname) && info.lanUrl) url = info.lanUrl;   // phones cannot reach "localhost"
-  var el = document.getElementById('phoneUrl'); el.textContent = url;
-  try {
-    new QRCode(document.getElementById('qr'), { text: url, width: 96, height: 96, correctLevel: QRCode.CorrectLevel.L });
-  } catch (err) { el.classList.add('big'); }   // library missing: show the URL big instead
-}).catch(function () {});
-
-setTimeout(resizeAll, 50);
-</script>
+<script src="common.js"></script>
+<script src="tree.js"></script>
+<script src="panels.js"></script>
+<script src="main.js"></script>
 </body>
 </html>

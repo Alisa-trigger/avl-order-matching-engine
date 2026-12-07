@@ -24,27 +24,38 @@ if (!fs.existsSync(ENGINE_PATH)) {
 let engine = null;
 let pending = [];        // FIFO queue of resolve functions, one per command sent
 let latest = null;       // last engine reply (sent to newly connected clients)
+let resetting = false;   // true while the Reset button is restarting the engine
 
 function startEngine() {
   engine = spawn(ENGINE_PATH);
+  engine.stdin.on('error', () => {});   // ignore writes to an engine that is shutting down
   const rl = readline.createInterface({ input: engine.stdout });
   rl.on('line', (line) => {
     const resolve = pending.shift();      // the oldest waiting command gets this reply
     if (resolve) resolve(line);
   });
   engine.on('exit', () => {
-    console.log('Engine process exited - restarting (order book is reset)');
+    console.log('Engine stopped - restarting with an empty order book');
+    engine = null;
     pending.forEach((r) => r('{"event":{"type":"error","msg":"engine restarted"},"trades":[],"rotations":[],"buy":null,"sell":null,"ids":null}'));
     pending = [];
     latest = null;
     botOrders = [];
-    setTimeout(startEngine, 300);
+    lastPrice = 100;
+    setTimeout(() => {
+      startEngine();
+      if (resetting) {            // tell every page to reload and start fresh
+        resetting = false;
+        wss.clients.forEach((c) => { if (c.readyState === 1) c.send(JSON.stringify({ type: 'reset' })); });
+      }
+    }, 300);
   });
 }
 
 // Send one command, get a Promise of the parsed JSON reply.
 function send(cmd) {
   return new Promise((resolve) => {
+    if (!engine) { resolve({ event: { type: 'error', msg: 'engine restarting' }, trades: [], rotations: [], buy: null, sell: null, ids: null }); return; }
     pending.push((line) => resolve(JSON.parse(line)));
     engine.stdin.write(cmd + '\n');
   });
@@ -91,7 +102,7 @@ const server = http.createServer((req, res) => {
 
 // ---------------- WebSocket ----------------
 const wss = new WebSocketServer({ server });
-let botsOn = !process.env.NO_BOTS;   // NO_BOTS=1 starts with bots off (used by e2e.js)
+let botsOn = false;   // bots stay OFF until someone switches them on
 
 function broadcast(reply) {
   latest = reply;
@@ -155,6 +166,11 @@ wss.on('connection', (ws) => {
       const reply = await send('CANCEL ' + id);
       broadcast(reply);
       ws.send(JSON.stringify({ type: 'cancelAck', id, ok: reply.event.ok }));
+    } else if (msg.type === 'reset') {
+      if (!engine) return;
+      resetting = true;
+      botsOn = false;
+      engine.kill();              // the exit handler above starts a new one
     } else if (msg.type === 'bots') {
       botsOn = !!msg.on;
       send('STATE').then(broadcast);
